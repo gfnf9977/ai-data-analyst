@@ -59,7 +59,7 @@ async def upload_csv(file: UploadFile = File(...)):
     if not file.filename.endswith(".csv"):
         raise HTTPException(status_code=400, detail="Потрібен файл у форматі CSV.")
     try:
-        current_df = pd.read_csv(file.file)
+        current_df = pd.read_csv(file.file, sep=None, engine="python")
         current_filename = file.filename
         return {"message": f"Завантажено: {file.filename}", "rows": int(current_df.shape[0])}
     except Exception as e:
