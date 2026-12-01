@@ -65,8 +65,17 @@
 
 ## Приклади роботи
 
-1. Запит природною мовою (NL-to-Pandas) та візуалізація
-2. Перевірка крайнього випадку (нелогічний запит)
-3. Автоматичний EDA
-4. Генерація гіпотез
-5. Executive Summary
+### 1. Запит природною мовою (NL-to-Pandas) та візуалізація
+![NL-to-Pandas](screenshots/01_nl_query.png)
+
+### 2. Перевірка крайнього випадку (нелогічний запит)
+![Edge Case](screenshots/02_edge_case.png)
+
+### 3. Автоматичний EDA
+![Auto-EDA](screenshots/03_auto_eda.png)
+
+### 4. Генерація гіпотез
+![Hypotheses](screenshots/04_hypotheses.png)
+
+### 5. Executive Summary
+![Executive Summary](screenshots/05_summary.png)
