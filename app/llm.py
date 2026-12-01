@@ -15,7 +15,12 @@ from app.schemas import (
     ExecutiveSummaryResponse,
 )
 
-MODEL_NAME = "gemini-2.5-flash"
+# Пріоритет моделей: спочатку моделі з квотою 500 запитів/день, потім резервні
+MODELS_PRIORITY = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
+]
 
 
 def get_client(api_key_header: Optional[str] = None) -> genai.Client:
@@ -29,6 +34,26 @@ def get_client(api_key_header: Optional[str] = None) -> genai.Client:
     return genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
 
 
+def _generate_json(client: genai.Client, prompt: str, schema, temperature: float) -> dict:
+    last_error = None
+    for model_name in MODELS_PRIORITY:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=schema,
+                    temperature=temperature,
+                ),
+            )
+            return json.loads(response.text)
+        except Exception as e:
+            last_error = e
+            continue
+    raise HTTPException(status_code=502, detail=f"Усі моделі недоступні або вичерпано ліміт: {str(last_error)}")
+
+
 def analyze_eda(stats: dict, api_key: Optional[str] = None) -> dict:
     client = get_client(api_key)
     prompt = (
@@ -36,16 +61,7 @@ def analyze_eda(stats: dict, api_key: Optional[str] = None) -> dict:
         "Використовуй лише передані числа, нічого не вигадуй. Відповідай українською мовою.\n\n"
         f"Статистика:\n{json.dumps(stats, ensure_ascii=False, indent=2)}"
     )
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=EDAReport,
-            temperature=0.2,
-        ),
-    )
-    return json.loads(response.text)
+    return _generate_json(client, prompt, EDAReport, temperature=0.2)
 
 
 def generate_hypotheses(stats: dict, api_key: Optional[str] = None) -> dict:
@@ -56,16 +72,7 @@ def generate_hypotheses(stats: dict, api_key: Optional[str] = None) -> dict:
         "Відповідай українською мовою.\n\n"
         f"Дані:\n{json.dumps(stats, ensure_ascii=False, indent=2)}"
     )
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=HypothesesResponse,
-            temperature=0.4,
-        ),
-    )
-    return json.loads(response.text)
+    return _generate_json(client, prompt, HypothesesResponse, temperature=0.4)
 
 
 def generate_summary(stats: dict, api_key: Optional[str] = None) -> dict:
@@ -75,16 +82,7 @@ def generate_summary(stats: dict, api_key: Optional[str] = None) -> dict:
         "на основі агрегованих метрик. Чітко, без води, з опорою на фактичні цифри. Мова - українська.\n\n"
         f"Метрики:\n{json.dumps(stats, ensure_ascii=False, indent=2)}"
     )
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=ExecutiveSummaryResponse,
-            temperature=0.3,
-        ),
-    )
-    return json.loads(response.text)
+    return _generate_json(client, prompt, ExecutiveSummaryResponse, temperature=0.3)
 
 
 def execute_nl_query(df: pd.DataFrame, question: str, api_key: Optional[str] = None) -> dict:
@@ -105,17 +103,7 @@ def execute_nl_query(df: pd.DataFrame, question: str, api_key: Optional[str] = N
         f"Запит: \"{question}\""
     )
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=PandasCodePlan,
-            temperature=0.1,
-        ),
-    )
-
-    plan = json.loads(response.text)
+    plan = _generate_json(client, prompt, PandasCodePlan, temperature=0.1)
     code = plan["python_code"]
 
     forbidden = ["import ", "open(", "exec(", "eval(", "os.", "sys.", "subprocess", "__"]
