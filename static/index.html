@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Analyst</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+    <header class="border-b border-slate-800 bg-slate-900">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="font-bold text-lg text-emerald-400">AI Data Analyst</h1>
+                <p class="text-xs text-slate-400" id="dataset-badge">Завантаження даних...</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <input type="password" id="api-key-input" placeholder="Gemini API Key (якщо не в .env)"
+                    class="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 w-60">
+
+                <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm px-3 py-1.5 rounded transition">
+                    <span>Завантажити CSV</span>
+                    <input type="file" id="csv-upload" accept=".csv" class="hidden">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <button onclick="switchTab('ask')" id="tab-ask" class="tab-btn bg-emerald-600 text-white font-medium py-2.5 px-4 rounded-lg text-sm text-left">
+                1. Запит до даних (NL-to-Pandas)
+            </button>
+            <button onclick="switchTab('eda')" id="tab-eda" class="tab-btn bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium py-2.5 px-4 rounded-lg text-sm text-left border border-slate-800">
+                2. Auto-EDA
+            </button>
+            <button onclick="switchTab('hypotheses')" id="tab-hypotheses" class="tab-btn bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium py-2.5 px-4 rounded-lg text-sm text-left border border-slate-800">
+                3. Гіпотези
+            </button>
+            <button onclick="switchTab('summary')" id="tab-summary" class="tab-btn bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium py-2.5 px-4 rounded-lg text-sm text-left border border-slate-800">
+                4. Executive Summary
+            </button>
+        </div>
+
+        <section id="section-ask" class="space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="nl-question" placeholder="Введіть питання до таблиці..."
+                        class="flex-1 bg-slate-950 border border-slate-700 rounded px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"
+                        onkeydown="if(event.key==='Enter') runAsk()">
+                    <button onclick="runAsk()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded text-sm transition">
+                        Виконати
+                    </button>
+                </div>
+                <div id="quick-prompts" class="flex flex-wrap gap-2 text-xs"></div>
+            </div>
+
+            <div id="ask-loader" class="hidden text-center py-6 text-emerald-400 text-sm">Обробка запиту...</div>
+
+            <div id="ask-result" class="hidden space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-2">
+                        <h3 class="text-xs font-bold uppercase text-emerald-400">Пояснення та згенерований код</h3>
+                        <p id="ask-explanation" class="text-sm text-slate-300"></p>
+                        <pre class="bg-slate-950 border border-slate-800 rounded p-3 text-xs text-emerald-300 overflow-x-auto"><code id="ask-code"></code></pre>
+                    </div>
+
+                    <div id="chart-container" class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+                        <h3 class="text-xs font-bold uppercase text-slate-400 mb-2">Візуалізація</h3>
+                        <div class="relative h-60 w-full">
+                            <canvas id="result-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 overflow-x-auto">
+                    <h3 class="text-xs font-bold uppercase text-slate-400 mb-2">Результат</h3>
+                    <div id="ask-scalar" class="text-xl font-bold text-emerald-400 hidden"></div>
+                    <table id="ask-table" class="w-full text-left text-xs border-collapse"></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-eda" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-sm">Автоматичний розвідувальний аналіз (Auto-EDA)</h2>
+                    <p class="text-xs text-slate-400">Статистичний аудит пропусків, дублікатів та розподілів.</p>
+                </div>
+                <button onclick="runEDA()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2 rounded text-sm">
+                    Запустити
+                </button>
+            </div>
+            <div id="eda-loader" class="hidden text-center py-6 text-emerald-400 text-sm">Аналіз даних...</div>
+            <div id="eda-content" class="hidden space-y-4"></div>
+        </section>
+
+        <section id="section-hypotheses" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-sm">Генерація аналітичних гіпотез</h2>
+                    <p class="text-xs text-slate-400">Пошук закономірностей з підтвердженням у цифрах.</p>
+                </div>
+                <button onclick="runHypotheses()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2 rounded text-sm">
+                    Згенерувати
+                </button>
+            </div>
+            <div id="hyp-loader" class="hidden text-center py-6 text-emerald-400 text-sm">Пошук гіпотез...</div>
+            <div id="hyp-content" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <section id="section-summary" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-sm">Executive Summary</h2>
+                    <p class="text-xs text-slate-400">Короткий бізнес-висновок за ключовими метриками.</p>
+                </div>
+                <button onclick="runSummary()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2 rounded text-sm">
+                    Сформувати
+                </button>
+            </div>
+            <div id="sum-loader" class="hidden text-center py-6 text-emerald-400 text-sm">Формування звіту...</div>
+            <div id="sum-content" class="hidden bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4"></div>
+        </section>
+
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
