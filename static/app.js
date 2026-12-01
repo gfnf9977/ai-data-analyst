@@ -24,7 +24,15 @@ function updateQuickPrompts(filename) {
         ];
 
     container.innerHTML = '<span class="text-slate-400 py-1">Приклади:</span>' +
-        examples.map(q => `<button onclick="setQuestion('${q}')" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-slate-300">${q}</button>`).join(''); }  async function loadDatasetInfo() { try { const res = await fetch('/api/info'); const data = await res.json(); document.getElementById('dataset-badge').innerText = `Файл: ${data.filename} | Рядків: ${data.rows.toLocaleString()} \vert{} Колонок: ${data.columns.length}`;
+        examples.map(q => `<button onclick="setQuestion('${q}')" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded text-slate-300">${q}</button>`).join('');
+}
+
+async function loadDatasetInfo() {
+    try {
+        const res = await fetch('/api/info');
+        const data = await res.json();
+        document.getElementById('dataset-badge').innerText =
+            `Файл: ${data.filename} | Рядків: ${data.rows.toLocaleString()} | Колонок: ${data.columns.length}`;
         updateQuickPrompts(data.filename);
     } catch (e) {
         document.getElementById('dataset-badge').innerText = 'Помилка завантаження метаданих';
@@ -51,10 +59,12 @@ document.getElementById('csv-upload').addEventListener('change', async (e) => {
 
 function switchTab(tab) {
     ['ask', 'eda', 'hypotheses', 'summary'].forEach(t => {
-        document.getElementById(`section-${t}`).classList.add('hidden'); const btn = document.getElementById(`tab-${t}`);
+        document.getElementById(`section-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${t}`);
         btn.className = 'tab-btn bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium py-2.5 px-4 rounded-lg text-sm text-left border border-slate-800';
     });
-    document.getElementById(`section-${tab}`).classList.remove('hidden'); document.getElementById(`tab-${tab}`).className = 'tab-btn bg-emerald-600 text-white font-medium py-2.5 px-4 rounded-lg text-sm text-left';
+    document.getElementById(`section-${tab}`).classList.remove('hidden');
+    document.getElementById(`tab-${tab}`).className = 'tab-btn bg-emerald-600 text-white font-medium py-2.5 px-4 rounded-lg text-sm text-left';
 }
 
 function setQuestion(q) {
@@ -92,8 +102,13 @@ async function runAsk() {
             scalar.classList.remove('hidden');
         } else if (data.records && data.records.length > 0) {
             const cols = Object.keys(data.records[0]);
-            const thead = '<thead class="bg-slate-950 text-slate-400"><tr>' + cols.map(c => `<th class="p-2 border-b border-slate-800">${c}</th>`).join('') + '</tr></thead>';
-            const tbody = '<tbody>' + data.records.map(row => '<tr class="border-b border-slate-800/50">' + cols.map(c => `<td class="p-2">${row[c]}</td>`).join('') + '</tr>').join('') + '</tbody>';
+            const thead = '<thead class="bg-slate-950 text-slate-400"><tr>' +
+                cols.map(c => `<th class="p-2 border-b border-slate-800">${c}</th>`).join('') +
+                '</tr></thead>';
+            const tbody = '<tbody>' +
+                data.records.map(row => '<tr class="border-b border-slate-800/50">' +
+                    cols.map(c => `<td class="p-2">${row[c]}</td>`).join('') + '</tr>').join('') +
+                '</tbody>';
             table.innerHTML = thead + tbody;
         }
 
